@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="単語ドリル">
+<meta name="theme-color" content="#F4F2EB">
+<title>単語ドリル</title>
+<style>
+  :root{
+    --ink:#20201E; --paper:#F4F2EB; --surface:#FBFAF6;
+    --coral:#DD4E2B; --coral-soft:#F3D9CF; --teal:#1E7E6F; --teal-soft:#D2E6E1;
+    --muted:#8C887D; --line:#E4E0D6;
+    --display:ui-serif,"New York",Georgia,"Times New Roman",serif;
+    --body:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.55;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;}
+  .app{max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;}
+
+  .top{display:flex;align-items:baseline;justify-content:space-between;padding:18px 22px 10px;}
+  .brand{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);}
+  .count{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em;color:var(--muted);}
+  .main{flex:1;padding:0 22px 112px;}
+  .narrow{max-width:480px;margin:0 auto;}
+
+  /* study */
+  .stage{max-width:480px;margin:0 auto;display:flex;flex-direction:column;align-items:center;padding-top:8px;}
+  .progress{width:100%;height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin:6px 0 14px;}
+  .progress span{display:block;height:100%;background:var(--teal);width:0;transition:width .35s ease;}
+  .remain{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--muted);margin-bottom:16px;}
+  .card{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:44px 26px 34px;text-align:center;box-shadow:0 1px 0 rgba(0,0,0,.03),0 18px 40px -28px rgba(40,30,10,.35);cursor:pointer;position:relative;min-height:240px;display:flex;flex-direction:column;justify-content:center;}
+  .cardnum{position:absolute;top:16px;left:18px;font-family:var(--mono);font-size:.78rem;color:var(--muted);}
+  .tally{position:absolute;top:16px;right:18px;font-family:var(--mono);font-size:.78rem;color:var(--coral);}
+  .tally.zero{color:var(--line);}
+  .term{font-family:var(--display);font-weight:600;font-size:2.5rem;line-height:1.1;letter-spacing:-.01em;word-break:break-word;}
+  .hintrow{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:18px;letter-spacing:.06em;}
+  .reveal-hint{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:20px;}
+  .meanings{margin-top:20px;}
+  .meanings.show{animation:rise .28s ease both;}
+  @keyframes rise{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
+  .mrow{display:flex;gap:12px;text-align:left;padding:5px 0;}
+  .mlabel{font-family:var(--mono);font-size:.74rem;color:var(--coral);min-width:2.6em;padding-top:.3em;letter-spacing:.03em;flex-shrink:0;}
+  .mval{font-size:1.18rem;flex:1;}
+
+  .actions{display:flex;gap:12px;width:100%;margin-top:22px;}
+  .btn{flex:1;border:none;border-radius:15px;padding:17px 10px;font-family:var(--body);font-size:1.02rem;font-weight:600;cursor:pointer;letter-spacing:.02em;}
+  .btn-yet{background:var(--coral-soft);color:var(--coral);}
+  .btn-got{background:var(--teal-soft);color:var(--teal);}
+  .btn-reveal{background:var(--ink);color:var(--surface);width:100%;margin-top:24px;}
+  .btn:active{transform:translateY(1px);}
+
+  .panel{max-width:480px;margin:0 auto;text-align:center;padding-top:34px;}
+  .panel .mark{font-family:var(--display);font-size:2rem;color:var(--teal);}
+  .panel h2{font-family:var(--display);font-weight:600;font-size:1.7rem;margin:12px 0 4px;}
+  .panel p{color:var(--muted);font-size:.95rem;}
+  .blocks{display:flex;flex-direction:column;gap:11px;margin-top:24px;}
+  .pill{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:15px;font-size:1rem;font-weight:600;color:var(--ink);cursor:pointer;font-family:var(--body);display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .pill.primary{background:var(--ink);color:var(--surface);border-color:var(--ink);}
+  .pill .sub{font-family:var(--mono);font-size:.76rem;font-weight:500;color:var(--muted);}
+  .pill.primary .sub{color:rgba(255,255,255,.6);}
+  .pill:disabled{opacity:.4;cursor:default;}
+  .hardlist{margin:20px auto 0;max-width:320px;text-align:left;}
+  .hardlist .h-row{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line);font-size:.95rem;}
+  .hardlist .h-row .hm{font-family:var(--mono);color:var(--coral);font-size:.82rem;}
+
+  .empty{max-width:480px;margin:0 auto;text-align:center;padding-top:70px;color:var(--muted);}
+  .empty .big{font-family:var(--display);font-size:1.5rem;color:var(--ink);margin-bottom:8px;}
+  .empty button{margin-top:22px;background:var(--ink);color:var(--surface);border:none;border-radius:14px;padding:15px 26px;font-size:1rem;font-weight:600;font-family:var(--body);cursor:pointer;}
+
+  /* words list */
+  .listhead{display:flex;justify-content:space-between;align-items:center;padding:6px 0 12px;}
+  .listhead h2{font-family:var(--display);font-size:1.4rem;font-weight:600;}
+  .sortbtn{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:var(--coral);background:none;border:none;cursor:pointer;text-transform:uppercase;}
+  .wrow{display:flex;align-items:center;gap:11px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;}
+  .wrow .wn{font-family:var(--mono);font-size:.74rem;color:var(--muted);min-width:1.9em;text-align:right;flex-shrink:0;}
+  .wrow .wt{font-family:var(--display);font-size:1.12rem;font-weight:600;flex-shrink:0;}
+  .wrow .wm{color:var(--muted);font-size:.9rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .wrow .wx{font-family:var(--mono);font-size:.78rem;color:var(--coral);flex-shrink:0;}
+  .wrow .wx.zero{color:var(--line);}
+  .data{margin-top:30px;padding-top:22px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:10px;}
+  .data .lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+  .ghost{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:13px;font-size:.95rem;font-weight:600;color:var(--ink);cursor:pointer;font-family:var(--body);text-align:center;}
+  .ghost.danger{color:var(--coral);}
+
+  /* shared field editor (add single / edit) */
+  .editwrap{max-width:480px;margin:0 auto;}
+  .editwrap h2{font-family:var(--display);font-size:1.4rem;font-weight:600;padding:6px 0 14px;}
+  label.fl{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;}
+  input.tx{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:13px;font-family:var(--body);font-size:1rem;color:var(--ink);}
+  input.tx:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent;}
+  .erow{display:flex;gap:11px;margin-top:18px;}
+  .erow button{flex:1;border-radius:13px;padding:15px;font-size:1rem;font-weight:600;font-family:var(--body);cursor:pointer;border:none;}
+  .b-save{background:var(--ink);color:var(--surface);}
+  .b-del{background:var(--coral-soft);color:var(--coral);}
+  .b-back{background:var(--surface);color:var(--ink);border:1px solid var(--line)!important;}
+
+  /* add grid */
+  .add h2{font-family:var(--display);font-size:1.4rem;font-weight:600;padding:6px 0 4px;}
+  .hint{color:var(--muted);font-size:.88rem;margin-bottom:14px;}
+  .gridscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:13px;background:var(--surface);}
+  .grid{min-width:680px;}
+  .grow{display:grid;grid-template-columns:30px 130px repeat(4,1fr) 30px;gap:6px;align-items:center;padding:5px 8px;}
+  .grow.head{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding-top:9px;padding-bottom:9px;}
+  .grow.head>div{font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;color:var(--muted);text-transform:none;text-align:center;}
+  .gn{font-family:var(--mono);font-size:.72rem;color:var(--muted);text-align:right;}
+  input.cell{width:100%;border:1px solid transparent;background:var(--paper);border-radius:8px;padding:9px 8px;font-family:var(--body);font-size:.95rem;color:var(--ink);min-width:0;}
+  input.cell:focus{outline:none;border-color:var(--teal);background:#fff;}
+  .grow input.cell[data-col="0"]{font-family:var(--display);font-weight:600;}
+  .grdel{background:none;border:none;color:var(--line);font-size:1rem;cursor:pointer;padding:2px;}
+  .grdel:hover{color:var(--coral);}
+  .gridbtns{display:flex;gap:10px;margin-top:14px;}
+  .addrow{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:13px 18px;font-size:.95rem;font-weight:600;color:var(--ink);cursor:pointer;font-family:var(--body);}
+  .commit{flex:1;background:var(--ink);color:var(--surface);border:none;border-radius:12px;padding:13px;font-size:1.02rem;font-weight:600;font-family:var(--body);cursor:pointer;}
+  .commit:disabled{opacity:.4;}
+  .keytip{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:12px;letter-spacing:.02em;line-height:1.7;}
+
+  /* nav */
+  .nav{position:fixed;left:0;right:0;bottom:0;max-width:760px;margin:0 auto;background:rgba(244,242,235,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);}
+  .nav button{flex:1;background:none;border:none;cursor:pointer;padding:11px 0 13px;font-family:var(--body);font-size:.74rem;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .nav button .ic{font-size:1.15rem;line-height:1;}
+  .nav button.on{color:var(--ink);}
+  .nav button.on .ic{color:var(--coral);}
+
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--surface);padding:11px 18px;border-radius:11px;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90%;text-align:center;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="brand">単語ドリル</div><div class="count" id="count"></div></div>
+  <div class="main" id="main"></div>
+</div>
+<div class="nav">
+  <button data-view="study" id="nav-study" class="on"><span class="ic">◧</span>学習</button>
+  <button data-view="words" id="nav-words"><span class="ic">▤</span>単語</button>
+  <button data-view="add" id="nav-add"><span class="ic">＋</span>追加</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY="tango_drill_v2";
+const BLOCK=20;
+const POS=[{k:"noun",label:"名詞",short:"名"},{k:"verb",label:"動詞",short:"動"},{k:"adj",label:"形容詞",short:"形"},{k:"adv",label:"副詞",short:"副"}];
+
+/* user's starter set: [term, noun, verb, adj, adv] */
+const SEED=[
+ ["charge","責任、料金","請求する、充電する","",""],
+ ["appointment","任命（指名）、予約","","",""],
+ ["policy","規定、方針、政策、保険証券","","",""],
+ ["note","メモ","注意する、述べる、気づく","",""],
+ ["firm","事務所（会社）","","堅い（確実な）",""],
+ ["resource","資源、財産、資料","","",""],
+ ["rate","料金、割合、レート","評価する（格付けする）","",""],
+ ["register","レジ、登録簿","登録する、不満などを述べる","",""],
+ ["property","物件（不動産）、所有物（資産）、特性","","",""],
+ ["bill","請求書、法案","請求書を送る","",""],
+ ["intend","","（〜する）つもりである、意図する","",""],
+ ["raise","昇給","（お金を）集める、上げる、育てる","",""],
+ ["effective","","","効果的な、有効な",""],
+ ["deal","取引、量","取引する、扱う、対処する","",""],
+ ["recognize","","認める、表彰する、認識する","",""],
+ ["grant","助成金","与える、認める","",""],
+ ["content","中身（内容）","","満足して",""],
+ ["claim","要求、請求、主張","要求する、請求する、主張する","",""],
+ ["setting","設定、環境","","",""],
+ ["fuel","燃料","給油する、（感情を）煽る","",""],
+ ["institute","専門学校、研究所","導入する、制定する","",""],
+ ["fare","運賃、料理","","",""],
+ ["occasion","行事、場合、時、機会","","",""],
+ ["measure","対策、手段","測る、評価する","",""],
+ ["observe","","観察する、気づく、順守する","",""],
+ ["reflect","","反射する、熟考する","",""],
+ ["closely","","","","密接に、注意深く"],
+ ["connection","接続、関係、乗り継ぎ、コネ","","",""],
+ ["infer","","推測する","",""]
+];
+
+/* storage shim: window.storage -> localStorage -> memory */
+let mem=null;
+const Store={
+  async load(){
+    try{ if(window.storage&&window.storage.get){ const r=await window.storage.get(KEY); if(r&&r.value) return JSON.parse(r.value); } }catch(e){}
+    try{ const v=localStorage.getItem(KEY); if(v) return JSON.parse(v); }catch(e){}
+    return mem;
+  },
+  async save(d){ const s=JSON.stringify(d); mem=d;
+    try{ if(window.storage&&window.storage.set){ await window.storage.set(KEY,s); return; } }catch(e){}
+    try{ localStorage.setItem(KEY,s); }catch(e){}
+  }
+};
+
+let words=[], view="study", sort="num", session=null;
+const $=(id)=>document.getElementById(id);
+const main=$("main");
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function save(){ Store.save(words); refreshCount(); }
+function refreshCount(){ $("count").textContent = words.length ? words.length+" 語" : ""; }
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+let toastT; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),1900); }
+
+function ordered(){ return words.slice().sort((a,b)=>a.createdAt-b.createdAt); }
+function numberOf(id){ return ordered().findIndex(w=>w.id===id)+1; }
+function meaningCount(s){ return (s||"").split("、").map(x=>x.trim()).filter(Boolean).length; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function render(){
+  ["study","words","add"].forEach(v=>$("nav-"+v).classList.toggle("on",v===view));
+  if(view==="study") renderStudy();
+  else if(view==="words") renderWords();
+  else renderAdd();
+}
+
+/* ---------- STUDY ---------- */
+function startSession(list){
+  if(!list.length) return;
+  const ids=list.map(w=>w.id);
+  session={ queue:shuffle(ids.slice()), source:ids.slice(), total:ids.length, revealed:false };
+  render();
+}
+function curWord(){ return words.find(w=>w.id===session.queue[0]); }
+
+function renderStudy(){
+  if(words.length===0){
+    main.innerHTML=`<div class="empty"><div class="big">まだ単語がないよ</div><div>下の「追加」から入れてね。</div><button id="goadd">単語を追加する</button></div>`;
+    $("goadd").onclick=()=>{ view="add"; render(); }; return;
+  }
+  if(!session){
+    const o=ordered();
+    const blocks=[];
+    for(let i=0;i<o.length;i+=BLOCK){ blocks.push({s:i+1,e:Math.min(i+BLOCK,o.length),items:o.slice(i,i+BLOCK)}); }
+    const weak=words.filter(w=>w.wrong>0);
+    let html=`<div class="panel"><div class="mark">◧</div><h2>復習する範囲</h2><p>全 ${words.length} 語・${BLOCK}語ずつ</p><div class="blocks">`;
+    blocks.forEach((b,i)=>{
+      const wx=b.items.filter(w=>w.wrong>0).length;
+      html+=`<button class="pill" data-b="${i}"><span>${b.s}–${b.e}</span><span class="sub">${b.items.length}語${wx?` ・×${wx}`:""}</span></button>`;
+    });
+    html+=`<button class="pill primary" id="all"><span>全部やる</span><span class="sub">${words.length}語</span></button>`;
+    html+=`<button class="pill" id="weak" ${weak.length?"":"disabled"}><span>×がついた語だけ</span><span class="sub">${weak.length}語</span></button>`;
+    html+=`</div></div>`;
+    main.innerHTML=html;
+    document.querySelectorAll("[data-b]").forEach(btn=>btn.onclick=()=>startSession(blocks[+btn.dataset.b].items));
+    $("all").onclick=()=>startSession(o);
+    if(weak.length) $("weak").onclick=()=>startSession(weak);
+    return;
+  }
+  if(session.queue.length===0){ renderDone(); return; }
+
+  const w=curWord();
+  const cleared=session.total-session.queue.length;
+  const pct=Math.round(cleared/session.total*100);
+  const hint=POS.filter(p=>w[p.k]&&w[p.k].trim()).map(p=>`${p.short} ${meaningCount(w[p.k])}`).join("　");
+  const meanings=POS.filter(p=>w[p.k]&&w[p.k].trim()).map(p=>`<div class="mrow"><span class="mlabel">${p.label}</span><span class="mval">${esc(w[p.k])}</span></div>`).join("")||'<div class="mval" style="color:var(--muted)">（意味未登録）</div>';
+
+  main.innerHTML=`<div class="stage">
+    <div class="progress"><span style="width:${pct}%"></span></div>
+    <div class="remain">残り ${session.queue.length} / ${session.total}</div>
+    <div class="card" id="card">
+      <div class="cardnum">#${numberOf(w.id)}</div>
+      <div class="tally ${w.wrong>0?"":"zero"}">${w.wrong>0?"× "+w.wrong:"—"}</div>
+      <div class="term">${esc(w.term)}</div>
+      ${session.revealed
+        ? `<div class="meanings show">${meanings}</div>`
+        : (hint?`<div class="hintrow">${hint}</div><div class="reveal-hint">タップで答え</div>`:`<div class="reveal-hint">タップで答え</div>`)}
+    </div>
+    ${session.revealed
+      ? `<div class="actions"><button class="btn btn-yet" id="b-yet">まだ</button><button class="btn btn-got" id="b-got">覚えた</button></div>`
+      : `<button class="btn btn-reveal" id="b-rev">答えを見る</button>`}
+  </div>`;
+
+  if(session.revealed){ $("b-yet").onclick=()=>mark("yet"); $("b-got").onclick=()=>mark("got"); }
+  else { const rev=()=>{ session.revealed=true; render(); }; $("card").onclick=rev; $("b-rev").onclick=rev; }
+}
+function mark(kind){
+  const w=curWord();
+  if(kind==="yet"){ w.wrong++; save(); session.queue.push(session.queue.shift()); }
+  else session.queue.shift();
+  session.revealed=false; render();
+}
+function renderDone(){
+  const hard=words.filter(w=>w.wrong>0).sort((a,b)=>b.wrong-a.wrong).slice(0,5);
+  const weak=words.filter(w=>w.wrong>0);
+  main.innerHTML=`<div class="panel"><div class="mark">✓</div><h2>1周おわり</h2><p>${session.total} 語ぜんぶ確認した</p>
+    ${hard.length?`<div class="hardlist">${hard.map(w=>`<div class="h-row"><span>${esc(w.term)}</span><span class="hm">× ${w.wrong}</span></div>`).join("")}</div>`:""}
+    <div class="blocks">
+      <button class="pill primary" id="again"><span>もう一周（同じ範囲）</span></button>
+      <button class="pill" id="weak" ${weak.length?"":"disabled"}><span>×がついた語だけ</span><span class="sub">${weak.length}語</span></button>
+      <button class="pill" id="back"><span>範囲えらびに戻る</span></button>
+    </div></div>`;
+  const src=session.source||[];
+  $("again").onclick=()=>{ const list=src.map(id=>words.find(w=>w.id===id)).filter(Boolean); startSession(list); };
+  if(weak.length) $("weak").onclick=()=>startSession(weak);
+  $("back").onclick=()=>{ session=null; render(); };
+}
+
+/* ---------- WORDS ---------- */
+function renderWords(){
+  session=null;
+  if(words.length===0){ main.innerHTML=`<div class="empty"><div class="big">単語はまだ0語</div><div>「追加」から入れていこう。</div></div>`; return; }
+  const list=ordered().map((w,i)=>({w,n:i+1}));
+  if(sort==="weak") list.sort((a,b)=>b.w.wrong-a.w.wrong || a.n-b.n);
+  main.innerHTML=`
+    <div class="narrow">
+    <div class="listhead"><h2>単語</h2><button class="sortbtn" id="sortbtn">${sort==="weak"?"苦手順 ▾":"番号順 ▾"}</button></div>
+    <div id="rows">${list.map(({w,n})=>{
+      const prev=POS.map(p=>w[p.k]).filter(x=>x&&x.trim()).join(" / ");
+      return `<div class="wrow" data-id="${w.id}"><span class="wn">${n}</span><span class="wt">${esc(w.term)}</span><span class="wm">${esc(prev)||"—"}</span><span class="wx ${w.wrong>0?"":"zero"}">${w.wrong>0?"× "+w.wrong:"—"}</span></div>`;
+    }).join("")}</div>
+    <div class="data">
+      <div><div class="lbl">バックアップ</div><button class="ghost" id="exp">書き出す（ファイル保存）</button></div>
+      <button class="ghost" id="imp">読み込む</button>
+      <input type="file" id="impfile" accept="application/json,.json" hidden>
+      <button class="ghost danger" id="reset">×（間違い回数）を全部リセット</button>
+    </div></div>`;
+  document.querySelectorAll(".wrow").forEach(r=>r.onclick=()=>renderEdit(r.dataset.id));
+  $("sortbtn").onclick=()=>{ sort=sort==="weak"?"num":"weak"; render(); };
+  $("exp").onclick=exportData; $("imp").onclick=()=>$("impfile").click(); $("impfile").onchange=importData;
+  $("reset").onclick=()=>{ if(confirm("全単語の×を0に戻す？単語は消えません。")){ words.forEach(w=>w.wrong=0); save(); render(); toast("リセットした"); } };
+}
+function renderEdit(id){
+  const w=words.find(x=>x.id===id); if(!w) return;
+  main.innerHTML=`<div class="editwrap"><h2>#${numberOf(id)} を編集</h2>
+    <label class="fl">単語</label><input class="tx" id="e-term" value="${esc(w.term)}" autocapitalize="none">
+    ${POS.map(p=>`<label class="fl">${p.label}</label><input class="tx" id="e-${p.k}" value="${esc(w[p.k]||"")}" placeholder="意味を、で区切る">`).join("")}
+    <div class="erow"><button class="b-back" id="e-back">戻る</button><button class="b-del" id="e-del">削除</button><button class="b-save" id="e-save">保存</button></div>
+  </div>`;
+  $("e-save").onclick=()=>{ w.term=$("e-term").value.trim(); POS.forEach(p=>w[p.k]=$("e-"+p.k).value.trim()); save(); view="words"; render(); toast("保存した"); };
+  $("e-del").onclick=()=>{ if(confirm(`「${w.term}」を削除する？`)){ words=words.filter(x=>x.id!==id); save(); view="words"; render(); toast("削除した"); } };
+  $("e-back").onclick=()=>{ view="words"; render(); };
+}
+
+/* ---------- ADD (grid) ---------- */
+let grid;
+function renderAdd(){
+  session=null;
+  main.innerHTML=`<div class="add">
+    <h2>単語を追加</h2>
+    <p class="hint">品詞ごとに意味を入れる（複数は「、」で区切る）。空欄でOK。表計算からコピペも貼れる。</p>
+    <div class="gridscroll"><div class="grid" id="grid">
+      <div class="grow head"><div>#</div><div>単語</div><div>名詞</div><div>動詞</div><div>形容詞</div><div>副詞</div><div></div></div>
+    </div></div>
+    <div class="gridbtns"><button class="addrow" id="addrow">＋ 行</button><button class="commit" id="commit">登録する</button></div>
+    <div class="keytip">↑↓ : 上下のセルへ　／　←→ : 行頭・行末で隣のセルへ　／　Enter : 下のセルへ</div>
+  </div>`;
+  grid=$("grid");
+  const startN=words.length;
+  for(let i=0;i<6;i++) addGridRow(startN);
+  $("addrow").onclick=()=>{ addGridRow(startN); const rows=gridRows(); rowInputs(rows[rows.length-1])[0].focus(); };
+  $("commit").onclick=commitGrid;
+  // first cell focus on desktop
+  const firstRows=gridRows(); if(firstRows[0]) rowInputs(firstRows[0])[0].focus({preventScroll:true});
+}
+function gridRows(){ return [...grid.querySelectorAll(".grow:not(.head)")]; }
+function rowInputs(rowEl){ return [...rowEl.querySelectorAll("input.cell")]; }
+function renumberGrid(startN){
+  gridRows().forEach((r,i)=>{ const n=r.querySelector(".gn"); if(n) n.textContent=startN+i+1; });
+}
+function addGridRow(startN){
+  const row=document.createElement("div"); row.className="grow";
+  row.innerHTML=`<div class="gn"></div>`+
+    [0,1,2,3,4].map(c=>`<input class="cell" data-col="${c}" autocapitalize="${c===0?"none":"sentences"}" autocomplete="off">`).join("")+
+    `<button class="grdel" tabindex="-1" aria-label="行を削除">×</button>`;
+  grid.appendChild(row);
+  row.querySelector(".grdel").onclick=()=>{ if(gridRows().length>1){ row.remove(); renumberGrid(startN); } };
+  renumberGrid(startN);
+}
+function focusRC(r,c,startN){
+  let rows=gridRows();
+  while(r>=rows.length){ addGridRow(startN); rows=gridRows(); }
+  if(r<0) return;
+  c=Math.max(0,Math.min(c,4));
+  const inp=rowInputs(rows[r])[c];
+  if(inp){ inp.focus(); const v=inp.value; try{ inp.setSelectionRange(v.length,v.length); }catch(e){} }
+}
+// grid keyboard nav + paste + auto-append, via delegation
+document.addEventListener("keydown",function(e){
+  const inp=e.target;
+  if(!inp.classList||!inp.classList.contains("cell")) return;
+  if(e.isComposing||e.keyCode===229) return;
+  const rowEl=inp.closest(".grow"); const rows=gridRows();
+  const r=rows.indexOf(rowEl), c=rowInputs(rowEl).indexOf(inp);
+  const startN=words.length;
+  const atStart=inp.selectionStart===0&&inp.selectionEnd===0;
+  const atEnd=inp.selectionStart===inp.value.length&&inp.selectionEnd===inp.value.length;
+  if(e.key==="ArrowUp"){ e.preventDefault(); focusRC(r-1,c,startN); }
+  else if(e.key==="ArrowDown"){ e.preventDefault(); focusRC(r+1,c,startN); }
+  else if(e.key==="Enter"){ e.preventDefault(); focusRC(r+1,c,startN); }
+  else if(e.key==="ArrowLeft"&&atStart){ e.preventDefault(); if(c>0) focusRC(r,c-1,startN); else focusRC(r-1,4,startN); }
+  else if(e.key==="ArrowRight"&&atEnd){ e.preventDefault(); if(c<4) focusRC(r,c+1,startN); else focusRC(r+1,0,startN); }
+});
+document.addEventListener("input",function(e){
+  const inp=e.target; if(!inp.classList||!inp.classList.contains("cell")) return;
+  const rows=gridRows(); if(!rows.length) return;
+  const last=rows[rows.length-1];
+  if(rowInputs(last).some(i=>i.value.trim()!=="")) addGridRow(words.length);
+});
+document.addEventListener("paste",function(e){
+  const inp=e.target; if(!inp.classList||!inp.classList.contains("cell")) return;
+  const text=(e.clipboardData||window.clipboardData).getData("text");
+  if(!/\t|\n/.test(text)) return;
+  e.preventDefault();
+  const rowEl=inp.closest(".grow"); const rows0=gridRows();
+  const r0=rows0.indexOf(rowEl), c0=rowInputs(rowEl).indexOf(inp);
+  const startN=words.length;
+  const lines=text.replace(/\r/g,"").split("\n"); while(lines.length&&lines[lines.length-1]==="") lines.pop();
+  lines.forEach((line,ri)=>{
+    const cols=line.split("\t");
+    cols.forEach((val,ci)=>{
+      const tc=c0+ci; if(tc>4) return;
+      focusRC(r0+ri,tc,startN);
+      const rows=gridRows(); const t=rowInputs(rows[r0+ri])[tc]; if(t) t.value=val.trim();
+    });
+  });
+  const rows=gridRows(); const last=rows[rows.length-1];
+  if(rowInputs(last).some(i=>i.value.trim()!=="")) addGridRow(words.length);
+});
+function commitGrid(){
+  let added=0,dup=0,base=Date.now();
+  gridRows().forEach(rowEl=>{
+    const v=rowInputs(rowEl).map(i=>i.value.trim());
+    const term=v[0]; if(!term) return;
+    if(words.some(w=>w.term.toLowerCase()===term.toLowerCase())){ dup++; return; }
+    words.push({id:uid(),term,noun:v[1],verb:v[2],adj:v[3],adv:v[4],wrong:0,createdAt:base+added});
+    added++;
+  });
+  if(added){ save(); }
+  toast(dup?`${added}語追加（重複${dup}語スキップ）`:(added?`${added}語 追加した`:"追加する単語がないよ"));
+  if(added){ view="words"; render(); }
+}
+
+/* ---------- backup ---------- */
+function exportData(){
+  const blob=new Blob([JSON.stringify(words,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  const d=new Date(),p=n=>String(n).padStart(2,"0");
+  a.href=url; a.download=`tango_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); toast("バックアップを書き出した");
+}
+function importData(e){
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result); if(!Array.isArray(data)) throw 0;
+      const clean=data.filter(x=>x&&typeof x.term==="string").map((x,i)=>({
+        id:x.id||uid(),term:x.term,noun:x.noun||"",verb:x.verb||"",adj:x.adj||"",adv:x.adv||"",
+        wrong:Number(x.wrong)||0,createdAt:x.createdAt!=null?x.createdAt:i
+      }));
+      if(words.length && !confirm(`今ある ${words.length} 語を、読み込んだ ${clean.length} 語で置き換える？`)){ e.target.value=""; return; }
+      words=clean; save(); view="words"; render(); toast(`${clean.length} 語 読み込んだ`);
+    }catch(err){ toast("読み込めなかった（ファイル形式を確認）"); }
+    e.target.value="";
+  };
+  r.readAsText(f);
+}
+
+/* nav */
+document.querySelectorAll(".nav button").forEach(b=>{ b.onclick=()=>{ view=b.getAttribute("data-view"); if(view!=="study") session=null; render(); }; });
+
+/* boot */
+(async function(){
+  const saved=await Store.load();
+  if(Array.isArray(saved)) words=saved;
+  else { words=SEED.map((s,i)=>({id:uid(),term:s[0],noun:s[1],verb:s[2],adj:s[3],adv:s[4],wrong:0,createdAt:i})); save(); }
+  refreshCount(); render();
+})();
+</script>
+</body>
+</html>
